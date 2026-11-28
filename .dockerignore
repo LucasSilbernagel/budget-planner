@@ -3,7 +3,7 @@
 .git
 .github
 _bmad-output
-.claude
+.vibe
 **/coverage
 **/test-results
 **/playwright-report

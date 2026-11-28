@@ -242,12 +242,12 @@ reads no `.env` file.
 > runbook, printing the admin connection string a second time. The warning below
 > was already present and did not prevent it. **A `PreToolUse` hook now denies `danube`
 > subcommands that are not on a read-only allow-list** — see
-> `.claude/hooks/block-credential-printing.sh`, `.claude/hooks/danube_guard.py`
-> and `.claude/settings.json`.
+> `.vibe/hooks/pre_tool_guards.sh`, `.vibe/hooks/danube_guard.py`
+> and `.vibe/hooks.toml`.
 > ⚠️ **It is not a solution, and the word "outright" used to appear here wrongly.**
 > The guard reads the COMMAND TEXT of a Bash tool call, so it cannot see
 > indirection (`bash provision.sh`), a command assembled from variables, or any
-> session that does not load this project's `.claude/settings.json` — another
+> session that does not load this project's `.vibe/hooks.toml` — another
 > checkout, a different cwd, or the globally-installed CLI. All three bypasses
 > are verified. The real defect is that the vendor prints secrets and offers no
 > rotation; treat the hook as a backstop for mechanical slips, not as permission
