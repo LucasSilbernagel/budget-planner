@@ -118,7 +118,7 @@ describe('formatCaExpiry', () => {
 	it('tells the reader how to fix it, not merely that it is broken', () => {
 		const text = formatCaExpiry(assessCaExpiry(pem, daysBeforeExpiry(5), 21))
 		expect(text).toMatch(/renew-db-ca\.sh/)
-		expect(text).toMatch(/public DNS/i)
+		expect(text).toMatch(/Turn off public access/)
 	})
 
 	it('carries the remedy on the missing-certificate path too', () => {
