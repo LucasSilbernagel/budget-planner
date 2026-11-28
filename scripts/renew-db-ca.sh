@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/renew-db-ca.sh <public-port>   (public DNS must be ON; port from `danube db ls`)
+# Usage: scripts/renew-db-ca.sh <public-port>   (public access ON; port from the console's "Public endpoint")
 set -euo pipefail
 
 host="postgresql-budget-planner-prod.budgetplanner795.danubedata.ro"
@@ -23,7 +23,7 @@ openssl s_client -4 -starttls postgres -showcerts -connect "${host}:${port}" </d
 shopt -s nullglob
 certs=("$work"/cert*.pem)
 if [ "${#certs[@]}" -eq 0 ]; then
-	echo "No certificates received. Is public DNS ON and the port current (danube db ls)?" >&2
+	echo "No certificates received. Is public access ON, the firewall done \"Applying\", and the port the one under \"Public endpoint\"?" >&2
 	exit 1
 fi
 
@@ -48,7 +48,9 @@ openssl verify -CAfile "$ca" "${untrusted[@]}" "$leaf" >/dev/null \
 	|| { echo "Leaf certificate does not verify against the extracted CA." >&2; exit 1; }
 
 echo
-openssl x509 -in "$ca" -noout -subject -enddate -fingerprint -sha256
+openssl x509 -in "$ca" -noout -subject -enddate
+fingerprint=$(openssl x509 -in "$ca" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr '[:upper:]' '[:lower:]')
+echo "SHA-256 fingerprint (console format): ${fingerprint}"
 echo
 
 if ! openssl x509 -in "$ca" -noout -checkend $((min_days * 86400)) >/dev/null; then
@@ -68,4 +70,4 @@ echo "Rapids ${container} updated."
 
 gh workflow run ca-expiry.yml
 echo
-echo "Triggered ca-expiry.yml. Now turn public DNS back OFF in the DanubeData console."
+echo "Triggered ca-expiry.yml. Now click \"Turn off public access\" under \"Public endpoint\" in the DanubeData console."

@@ -71,12 +71,17 @@ export function assessCaExpiry(
 
 export function formatCaExpiry(result: CaExpiryResult): string {
 	const remedy = [
-		'To renew:',
-		'  1. DanubeData console → database budget-planner-prod → turn public DNS ON.',
-		'  2. scripts/renew-db-ca.sh <port>   (read <port> from `danube db ls`)',
-		'     It fetches the chain, picks the self-signed CA, refuses one that has not',
-		'     rotated yet, and pushes it to GitHub and Rapids after you confirm.',
-		'  3. Turn public DNS back OFF.',
+		'To renew (about 5 minutes):',
+		'  1. DanubeData console → Databases → budget-planner-prod → "Public endpoint":',
+		'     turn public access ON and note the Port shown there.',
+		'  2. In a terminal, from the repo root (gh and danube must be signed in):',
+		'       ./scripts/renew-db-ca.sh <port>',
+		'     "No certificates received" usually means the firewall is still',
+		'     "Applying": wait a minute and run it again.',
+		'  3. At the prompt, check the fingerprint it prints matches the SHA-256 under',
+		'     "Certificate authority" in the console, and the expiry is ~90 days out. Type y.',
+		'  4. Back under "Public endpoint", click "Turn off public access".',
+		'  5. ca-expiry.yml re-runs on its own and should pass.',
 		'Background: .github/DEPLOY_RUNBOOK.md and docs/production-database-runbook.md.',
 	].join('\n')
 
