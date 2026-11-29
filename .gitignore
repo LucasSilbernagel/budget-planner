@@ -11,6 +11,10 @@ _bmad-output/
 # BMAD User Configuration (personal settings - do not commit)
 _bmad/config.user.toml
 
+# Vibe project-local memory (mirrors the Claude Code memory store - local only)
+/.vibe/memory/
+/.claude/
+
 # IDE
 .idea/
 .vscode/
@@ -63,5 +67,5 @@ coverage/
 tmp/
 temp/
 
-# Python bytecode from .claude/hooks helpers
+# Python bytecode from .vibe/hooks helpers
 __pycache__/

@@ -98,7 +98,7 @@
 			"!**/*.d.ts",
 			"!_bmad",
 			"!_bmad-output",
-			"!.claude",
+			"!.vibe",
 			"!.agents",
 			"!**/routeTree.gen.ts",
 			"!**/migrations/meta",

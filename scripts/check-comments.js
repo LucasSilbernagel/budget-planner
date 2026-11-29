@@ -7,7 +7,7 @@ const ts = require('typescript')
 
 const MAX_LINES = 2
 const SOURCE = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/
-const SKIP = /(^|\/)(_bmad|_bmad-output|\.agents|\.claude\/skills|node_modules|dist)\/|\.d\.m?ts$/
+const SKIP = /(^|\/)(_bmad|_bmad-output|\.agents|\.vibe|node_modules|dist)\/|\.d\.m?ts$/
 const DIRECTIVE =
 	/^\s*(\/\/\/\s*<reference|\/\/\s*@ts-|\/\*\s*@vite-ignore|\/\*\s*#__PURE__|\/\/\s*@vitest-environment|\/\*\*?\s*@vitest-environment|\/\/\s*biome-ignore|\/\/\s*eslint-|#!)/
 const PROCESS_REF = [

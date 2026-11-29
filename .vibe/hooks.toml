@@ -1,0 +1,13 @@
+[[hooks]]
+name = "danube-guards"
+type = "pre_tool"
+match = "re:bash|process_start"
+strict = true
+command = "bash /home/lucassilbernagel/Documents/coding/side-projects/budget-planner/.vibe/hooks/pre_tool_guards.sh"
+description = "Block danube subcommands that print credentials, and prod-targeted danube db/deploy"
+
+[[hooks]]
+name = "load-project-memory"
+type = "session_start"
+command = "python3 /home/lucassilbernagel/Documents/coding/side-projects/budget-planner/.vibe/hooks/inject_memory.py"
+description = "Inject the project memory index (.vibe/memory/MEMORY.md) into each session"
