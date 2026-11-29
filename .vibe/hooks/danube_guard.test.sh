@@ -4,7 +4,7 @@
 #
 # A DENY needs exit 2 AND the BLOCKED marker: bash also exits 2 on a syntax error.
 cd /home/lucassilbernagel/Documents/coding/side-projects/budget-planner
-H=.claude/hooks/block-credential-printing.sh
+H=.vibe/hooks/pre_tool_guards.sh
 
 # Assemble the sensitive literals from parts so this file's own text does not
 # trip the guard under test.
@@ -16,7 +16,7 @@ I="db connection-inf""o"
 pass=0; fail=0
 
 echo "== the script must be syntactically valid (this was the real bug) =="
-if bash -n "$H" 2>/dev/null && python3 -m py_compile .claude/hooks/danube_guard.py 2>/dev/null; then
+if bash -n "$H" 2>/dev/null && python3 -m py_compile .vibe/hooks/danube_guard.py .vibe/hooks/danube_prod_guard.py 2>/dev/null; then
   echo "  ok   both files parse"; pass=$((pass+1))
 else
   echo "  FAIL a file does not parse"; fail=$((fail+1))

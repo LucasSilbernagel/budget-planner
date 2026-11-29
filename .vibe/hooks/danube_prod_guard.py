@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-# Vibe pre_tool guard: deny `danube db ...` / `danube deploy ...` commands that
-# mention "prod" after the subcommand. Ported from the Claude Code autoMode
-# soft_deny rules `Bash(danube db:*prod*)` and `Bash(danube deploy:*prod*)`.
-# Exit 0 allows, exit 2 blocks with the reason on stderr.
+# Vibe pre_tool guard: soft-deny `danube db ...` / `danube deploy ...` that mention
+# "prod" after the subcommand. Exit 0 allows, exit 2 blocks with the reason on stderr.
 
 import json
 import re
@@ -27,7 +25,7 @@ def main() -> None:
         tokens = [t.strip("\"'") for t in rest.strip().split(" ") if t and not t.startswith("-")]
         if tokens and tokens[0] in ("db", "deploy") and "prod" in rest:
             sys.stderr.write(
-                "BLOCKED: `danube {}` mentions prod - soft-deny ported from the Claude Code autoMode config.\n".format(
+                "BLOCKED: `danube {}` mentions prod (soft-deny).\n".format(
                     tokens[0]
                 )
             )

@@ -37,7 +37,7 @@ DanubeData dashboard rather than through any tool that records output. Do NOT
 re-run this via `!` - that prints the same secret into the same transcript.
 
 If a blocked subcommand is genuinely safe and needed often, add it to
-SAFE_VERBS / SAFE_TOP / SAFE_RESOURCES in .claude/hooks/danube_guard.py as a
+SAFE_VERBS / SAFE_TOP / SAFE_RESOURCES in .vibe/hooks/danube_guard.py as a
 deliberate, reviewed change. See docs/production-database-runbook.md."""
 
 
