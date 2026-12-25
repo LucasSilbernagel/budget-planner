@@ -154,6 +154,35 @@ Brevo-verified address — not the retired `budgetplanner.eu` domain.
 
 ---
 
+## 6. Email-change PATCH semantics (story 122.1 — NOT yet verified)
+
+The account email-change flow PATCHes the Paddle customer before writing the app row.
+These checks need a Paddle sandbox customer and must be recorded here with evidence;
+none of them are proven from source or docs alone:
+
+1. **PATCH response shape** — `PATCH /customers/{id}` with `{ "email": "…" }` returns the
+   customer entity with `data.email` and an RFC3339 `data.updated_at`. Confirm the exact
+   field names and that a non-2xx error body has a parseable error shape.
+2. **`updated_at` vs webhook `occurred_at`** — measure their relative ordering on one
+   change: does the API `updated_at` precede, equal or follow the `customer.updated`
+   echo's `occurred_at`? The watermark logic assumes both are epoch-comparable clocks.
+3. **Echo emission** — confirm an API-driven PATCH emits a `customer.updated` webhook
+   (and how fast), since the app relies on the echo being classifiable as already-applied.
+4. **Uniqueness/error shape** — PATCHing an address another sandbox customer holds:
+   status code and body. The app treats any non-2xx as retryable and never falls back
+   to app-only.
+5. **Normalization** — whether Paddle lowercases/trims the stored email, and what
+   `data.email` returns when the PATCH sent mixed case.
+6. **Identical re-PATCH** — PATCHing the same address twice: second response shape and
+   whether a second echo fires (the app's replay path relies on the PATCH being idempotent).
+7. **Archived customers** — PATCH behavior for an archived customer (the app fails closed).
+8. **Rate limits** — Paddle's documented limit for customer PATCHes, to size the
+   per-user request limiter against it.
+9. **Post-PATCH collision reconciliation** — walk the runbook path for the case where
+   Paddle accepted the PATCH but the app transaction refused (collision/supersession):
+   the app captures an `email-change-reconciliation` error and does NOT patch back;
+   confirm the manual reconciliation steps are followable from the console.
+
 ## Verification record
 
 | Date | Result |
@@ -163,3 +192,4 @@ Brevo-verified address — not the retired `budgetplanner.eu` domain.
 | 2026-09-15 | ⚠️ On code BEFORE 5-19 (`c5931cf`, 2026-09-16), which rewrote the subscription semantics; re-verified by story 94.1. Live production round trip confirmed by Lucas: seller account approved, live products/prices/webhook registered, all Paddle + `EMAIL_FROM` secrets injected as Rapids runtime secrets, real webhook delivery verified, real checkout completed for both plans with the premium gate flipping on, cancellation/past-due downgrade and the lifetime no-downgrade guard confirmed, and the authenticated `/api/sync/*` round trip verified against the live managed database. |
 | 2026-10-04 | ✅ **§3 and §3a steps 1-4 verified on Paddle-generated SANDBOX payloads** (story 94.1, capture-and-replay): fixtures `routes/api/webhooks/__tests__/fixtures/paddle-sandbox/`, test `paddle-webhook.sandbox-payloads.db.test.ts`. Found and fixed: refunds were applied at `pending_approval` (now only when `approved`). Not proven: retry timing, chargeback shapes, live approval timing, live `include_sensitive_fields`. Steps 5-6 covered by tests only. |
 | 2026-10-04 | ✅ **Remaining gaps closed by decision (Lucas)**: live cancel→downgrade (live payloads share the sandbox format 94.1 replayed), chargeback shapes (sandbox cannot create a dispute; same revocation path as refunds; worst case one buyer keeps premium, visible in Paddle), live `include_sensitive_fields` (fixtures passed with `false`; `true` only adds fields). Pre-launch, no users: watch the first live purchase's webhook in Paddle's notification log as the final check. |
+| 2026-12-25 | ⏳ **§6 (email-change PATCH semantics) NOT verified** — sandbox checks listed, none executed yet. The in-flight window (Paddle commits a move to C, verify PATCHes B before C's echo lands, late echo ordering depends on `updated_at` vs `occurred_at`) remains OPEN until §6 item 2 measures it and Lucas explicitly accepts or fixes it before production. |

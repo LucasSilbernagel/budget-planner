@@ -20,13 +20,24 @@ const {
 		whereCalls.push({ table: 'LOCK users', arg: query })
 		return Promise.resolve(undefined)
 	})
+	const txSelect = vi.fn(() => ({
+		from: vi.fn(() => ({
+			where: vi.fn(() => Promise.resolve([])),
+		})),
+	}))
 	const transaction = vi.fn(
-		async (cb: (tx: { delete: typeof txDelete; execute: typeof txExecute }) => Promise<void>) =>
-			cb({ delete: txDelete, execute: txExecute })
+		async (
+			cb: (tx: {
+				delete: typeof txDelete
+				execute: typeof txExecute
+				select: typeof txSelect
+			}) => Promise<void>
+		) => cb({ delete: txDelete, execute: txExecute, select: txSelect })
 	)
 	return {
 		transaction,
 		txDelete,
+		txSelect,
 		whereCalls,
 		getCurrentUserSession: vi.fn(),
 		getPaddleConfig: vi.fn(() => ({ isConfigured: false })),
@@ -53,6 +64,7 @@ vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn() } }))
 import {
 	balanceTracking,
 	categories,
+	emailChangeTokens,
 	expenses,
 	forecastingProfiles,
 	incomeSources,
@@ -77,6 +89,7 @@ const EXPECTED_ORDER = [
 	loginTokens,
 	rateLimits,
 	rateLimits,
+	emailChangeTokens,
 	userProfiles,
 	users,
 ]

@@ -6,6 +6,7 @@ import { db } from '@budget-planner/db/client'
 import {
 	balanceTracking,
 	categories,
+	emailChangeTokens,
 	expenses,
 	forecastingProfiles,
 	incomeSources,
@@ -20,6 +21,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { logger } from '@/lib/logger'
 import { cancelActiveSubscriptionsForCustomer } from '../paddle/subscription-api'
 import { normalizeEmail } from './auth/email'
+import { deleteUserEmailChangeTokens } from './auth/email-change-token'
 import { getCurrentUserSession } from './auth/paddle'
 
 export type DeleteAccountResult = {
@@ -83,10 +85,22 @@ export async function eraseAccountRows(
 	await tx.delete(retirementPlans).where(eq(retirementPlans.userId, userId))
 	await tx.delete(loginTokens).where(eq(loginTokens.userId, userId))
 	await tx.delete(rateLimits).where(eq(rateLimits.userId, userId))
-	// The magic-link throttle has a NULL userId; it is keyed by the normalized email subject.
-	await tx
-		.delete(rateLimits)
-		.where(and(eq(rateLimits.scope, 'email'), eq(rateLimits.subject, normalizeEmail(email))))
+	// Buckets are keyed by normalized email subject; pending tokens add their previous
+	// (own old) addresses. newEmail is excluded: it may now belong to another account.
+	const pendingChangeRows = await tx
+		.select({ previousEmail: emailChangeTokens.previousEmail })
+		.from(emailChangeTokens)
+		.where(eq(emailChangeTokens.userId, userId))
+	const emailSubjects = new Set([normalizeEmail(email)])
+	for (const row of pendingChangeRows) {
+		emailSubjects.add(normalizeEmail(row.previousEmail))
+	}
+	for (const subject of emailSubjects) {
+		await tx
+			.delete(rateLimits)
+			.where(and(eq(rateLimits.scope, 'email'), eq(rateLimits.subject, subject)))
+	}
+	await deleteUserEmailChangeTokens(tx, userId)
 	await tx.delete(userProfiles).where(eq(userProfiles.userId, userId))
 	await tx.delete(users).where(eq(users.id, userId))
 }

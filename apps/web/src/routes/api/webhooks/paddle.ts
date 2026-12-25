@@ -10,6 +10,7 @@ import {
 	type BillingInterval,
 	type Currency,
 	currencyEnum,
+	emailChangeTokens,
 	loginTokens,
 	paddleAdjustments,
 	type SubscriptionStatus,
@@ -21,6 +22,7 @@ import { and, eq, isNull, lt, or, sql } from 'drizzle-orm'
 import { captureError } from '@/lib/error-tracking'
 import { logger } from '@/lib/logger'
 import { isValidEmail, normalizeEmail } from '@/server/api/auth/email'
+import { emailWatermarkGuard, stampEmailWatermark } from '@/server/api/auth/email-watermark'
 import { createDefaultProfileForUser } from '@/server/functions/profiles'
 import { fetchPaddleCustomerEmail } from '@/server/paddle/customer-api'
 import {
@@ -779,26 +781,6 @@ async function handleAdjustment(
 	return { ok: true }
 }
 
-/** Carried into every UPDATE, so the loser of a concurrent pair matches no row. */
-function emailWatermarkGuard(userId: string, occurredAt: number) {
-	return and(
-		eq(users.id, userId),
-		or(isNull(users.emailUpdatedAt), lt(users.emailUpdatedAt, occurredAt))
-	)
-}
-
-/** Advance the email watermark without touching the address itself. */
-async function stampEmailWatermark(
-	tx: WebhookTx,
-	userId: string,
-	occurredAt: number
-): Promise<void> {
-	await tx
-		.update(users)
-		.set({ emailUpdatedAt: occurredAt })
-		.where(emailWatermarkGuard(userId, occurredAt))
-}
-
 /**
  * A collision refuses unconditionally: both rows already exist, so freeing the address would
  * mean destroying a second user's ledger. `captureError` is the only report of it.
@@ -900,14 +882,32 @@ async function handleCustomerEmailChange(
 
 	// Never write `entitlementUpdatedAt` here: the streams order independently, and advancing it
 	// would drop a legit older-stamped subscription retry. Sessions aren't revoked either.
-	await tx
+	const applied = await tx
 		.update(users)
 		.set({ email: normalizedEmail, emailUpdatedAt: occurredAt })
 		// Watermark repeated in the UPDATE: concurrent deliveries can both pass the check above.
 		.where(emailWatermarkGuard(ours.id, occurredAt))
+		.returning({ id: users.id })
+
+	// Zero rows means a concurrent fresher delivery won and did its own cleanup; deleting
+	// tokens here would kill links for the address that won.
+	if (applied.length === 0) {
+		return { ok: true }
+	}
 
 	// Old-address login tokens are keyed on userId and would still sign in, so revoke them.
 	await tx.delete(loginTokens).where(eq(loginTokens.userId, ours.id))
+	// A real Paddle-side move invalidates pending tokens for OTHER addresses; a token whose
+	// newEmail matches this echo is our own change confirming — verify needs it live. Consumed rows stay.
+	await tx
+		.delete(emailChangeTokens)
+		.where(
+			and(
+				eq(emailChangeTokens.userId, ours.id),
+				isNull(emailChangeTokens.consumedAt),
+				sql`lower(${emailChangeTokens.newEmail}) <> ${normalizedEmail}`
+			)
+		)
 
 	logger.info('Webhook: account email updated from a Paddle customer event', { customerId })
 	return { ok: true }

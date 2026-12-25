@@ -10,6 +10,7 @@ import {
 	categories,
 	categoryKindEnum,
 	currencyEnum,
+	emailChangeTokens,
 	expenses,
 	type FinanceType,
 	financeTypeEnum,
@@ -49,6 +50,7 @@ describe('Schema Compilation', () => {
 		expect(allTables.savingsGoals).toBe(savingsGoals)
 		expect(allTables.balanceTracking).toBe(balanceTracking)
 		expect(allTables.userProfiles).toBe(userProfiles)
+		expect(allTables.emailChangeTokens).toBe(emailChangeTokens)
 	})
 })
 
@@ -488,5 +490,39 @@ describe('balanceTracking.paymentExpenseId', () => {
 			})
 			.sort()
 		expect(refs).toEqual(['profileId->userProfiles', 'userId->users'])
+	})
+})
+
+describe('emailChangeTokens shape pin', () => {
+	it('declares the specified columns with the specified nullability', () => {
+		const config = getTableConfig(emailChangeTokens)
+		const columns = Object.fromEntries(config.columns.map((c) => [c.name, c]))
+
+		expect(config.name).toBe('emailChangeTokens')
+		expect(columns['id']?.notNull).toBe(true)
+		expect(columns['userId']?.notNull).toBe(true)
+		expect(columns['tokenHash']?.notNull).toBe(true)
+		expect(columns['previousEmail']?.notNull).toBe(true)
+		expect(columns['newEmail']?.notNull).toBe(true)
+		expect(columns['expiresAt']?.notNull).toBe(true)
+		expect(columns['consumedAt']?.notNull).toBe(false)
+		expect(columns['noticeSentAt']?.notNull).toBe(false)
+		expect(columns['createdAt']?.notNull).toBe(true)
+		expect(columns['tokenHash']?.columnType).toBe('PgVarchar')
+		expect(columns['previousEmail']?.columnType).toBe('PgVarchar')
+	})
+
+	it('has a REAL foreign key from userId to users', () => {
+		const fks = getTableConfig(emailChangeTokens).foreignKeys.map((fk) => fk.reference())
+		const referencesUsers = fks.some(
+			(ref) =>
+				ref.columns.some((column) => column.name === 'userId') &&
+				ref.foreignColumns.some((column) => getTableName(column.table) === 'users')
+		)
+		expect(referencesUsers, 'emailChangeTokens.userId has no FK to users').toBe(true)
+	})
+
+	it('carries no CHECK constraints (a DB rejection would deadlock account sync)', () => {
+		expect(getTableConfig(emailChangeTokens).checks).toHaveLength(0)
 	})
 })
