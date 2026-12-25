@@ -178,3 +178,119 @@ async function readMessageId(response: Response): Promise<string | undefined> {
 		return undefined
 	}
 }
+
+function escapeHtml(value: string): string {
+	return value.replace(
+		/[&<>"']/g,
+		(char) =>
+			({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] as string
+	)
+}
+
+const EMAIL_CHANGE_SUBJECT = 'Confirm your Longhand Budget email change'
+
+function buildEmailChangeConfirmationBody(link: string): { html: string; text: string } {
+	const text = [
+		'Confirm your Longhand Budget email change',
+		'',
+		'Click the link below to confirm this address for your account. The link can be used once, expires in 15 minutes, and only works while you are signed in to the account that requested the change:',
+		link,
+		'',
+		"If you didn't request this, you can safely ignore this email. Your address will not change.",
+	].join('\n')
+
+	const html = [
+		'<p>Confirm your <strong>Longhand Budget</strong> email change</p>',
+		'<p>Click the button below to confirm this address for your account. This link can be used once, expires in 15 minutes, and only works while you are signed in to the account that requested the change.</p>',
+		`<p><a href="${escapeHtml(link)}">Confirm email change</a></p>`,
+		`<p>If the button does not work, copy and paste this URL into your browser:<br>${escapeHtml(link)}</p>`,
+		"<p>If you didn't request this, you can safely ignore this email. Your address will not change.</p>",
+	].join('')
+
+	return { html, text }
+}
+
+// The confirmation goes only to the NEW address and never names the previous one.
+export async function sendEmailChangeConfirmation(
+	to: string,
+	link: string
+): Promise<string | undefined> {
+	const config = getEmailConfig()
+
+	if (!config.isConfigured || !config.apiKey) {
+		if (process.env['NODE_ENV'] === 'development') {
+			logger.warn(
+				'[mailer] EMAIL_API_KEY not set — email-change confirmation generated (dev only, not sent)',
+				{ to, magicLink: link }
+			)
+			if (import.meta.env.DEV && process.env['E2E_MAIL_OUTBOX']) {
+				const { appendFile } = await import('node:fs/promises')
+				await appendFile(process.env['E2E_MAIL_OUTBOX'], `${JSON.stringify({ to, link })}\n`)
+			}
+			return undefined
+		}
+		throw new Error(
+			'EMAIL_API_KEY is not configured. Email-change confirmation requires the EU email provider.'
+		)
+	}
+
+	const { html, text } = buildEmailChangeConfirmationBody(link)
+	return sendViaBrevo(config.apiKey, {
+		to,
+		subject: EMAIL_CHANGE_SUBJECT,
+		html,
+		text,
+		failure: 'sending the email-change confirmation',
+	})
+}
+
+const EMAIL_CHANGE_NOTICE_SUBJECT = 'Your Longhand Budget account email was changed'
+
+function buildEmailChangeNoticeBody(newEmail: string): { html: string; text: string } {
+	const escaped = escapeHtml(newEmail)
+	const text = [
+		'Your Longhand Budget account email was changed',
+		'',
+		`The sign-in email for your Longhand Budget account was changed to ${newEmail}.`,
+		'',
+		'If you made this change, no action is needed. If you did not: with an active session, change your account email back in Settings; without one, contact support — this address can no longer receive sign-in links.',
+	].join('\n')
+
+	const html = [
+		'<p>Your <strong>Longhand Budget</strong> account email was changed</p>',
+		`<p>The sign-in email for your Longhand Budget account was changed to <strong>${escaped}</strong>.</p>`,
+		'<p>If you made this change, no action is needed. If you did not: with an active session, change your account email back in Settings; without one, contact support — this address can no longer receive sign-in links.</p>',
+	].join('')
+
+	return { html, text }
+}
+
+// Best-effort security notice to the OLD address. The caller captures failures; this
+// never rolls back a committed change. No tracking pixels or remote images.
+export async function sendEmailChangeNotice(
+	to: string,
+	{ newEmail }: { newEmail: string }
+): Promise<string | undefined> {
+	const config = getEmailConfig()
+
+	if (!config.isConfigured || !config.apiKey) {
+		if (process.env['NODE_ENV'] === 'development') {
+			logger.warn('[mailer] EMAIL_API_KEY not set — email-change notice not sent (dev only)', {
+				to,
+			})
+			return undefined
+		}
+		throw new Error(
+			'EMAIL_API_KEY is not configured. The email-change notice requires the EU email provider.'
+		)
+	}
+
+	const { html, text } = buildEmailChangeNoticeBody(newEmail)
+	return sendViaBrevo(config.apiKey, {
+		to,
+		subject: EMAIL_CHANGE_NOTICE_SUBJECT,
+		html,
+		text,
+		failure: 'sending the email-change notice',
+	})
+}

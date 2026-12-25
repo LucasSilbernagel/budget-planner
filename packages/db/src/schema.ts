@@ -314,8 +314,8 @@ export const categories = pgTable(
 	})
 )
 
-// Fixed-window counters shared across instances. `userId` is set only for the 'sync' scope, so
-// account erasure removes it; email buckets are erased by `subject`.
+// Fixed-window counters shared across instances. `userId` is set for the 'sync' and
+// per-user request scopes, so account erasure removes them; email buckets are erased by `subject`.
 export const rateLimits = pgTable(
 	'rateLimits',
 	{
@@ -411,6 +411,34 @@ export const loginTokens = pgTable(
 	})
 )
 
+// Separate from `loginTokens` so a change link can never be consumed by login verify.
+// Stores only the SHA-256 of each token; `noticeSentAt` claims one old-address notice attempt.
+export const emailChangeTokens = pgTable(
+	'emailChangeTokens',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		userId: uuid('userId')
+			.references(() => users.id)
+			.notNull(),
+		tokenHash: varchar('tokenHash', { length: 64 }).unique().notNull(),
+		previousEmail: varchar('previousEmail', { length: 254 }).notNull(),
+		newEmail: varchar('newEmail', { length: 254 }).notNull(),
+		expiresAt: timestamp('expiresAt', { mode: 'date', withTimezone: true }).notNull(),
+		consumedAt: timestamp('consumedAt', { mode: 'date', withTimezone: true }),
+		noticeSentAt: timestamp('noticeSentAt', { mode: 'date', withTimezone: true }),
+		createdAt: timestamp('createdAt', { mode: 'date', withTimezone: true }).defaultNow().notNull(),
+	},
+	(table) => ({
+		userIdIdx: index('emailChangeTokens_userId_idx').on(table.userId),
+		expiresAtIdx: index('emailChangeTokens_expiresAt_idx').on(table.expiresAt),
+		// Backstop for one-live-token-per-user: the request path enforces it via the
+		// user-row lock; this index makes a lock-logic regression fail loudly.
+		oneLivePerUser: uniqueIndex('emailChangeTokens_one_live_per_user')
+			.on(table.userId)
+			.where(sql`${table.consumedAt} IS NULL`),
+	})
+)
+
 // Idempotency store: the PK dedups, since Paddle re-signs retries. No FK to users, so it
 // survives erasure and handles first-seen buyers.
 export const paddleWebhookEvents = pgTable(
@@ -488,6 +516,9 @@ export type NewRetirementPlanRow = InferInsertModel<typeof retirementPlans>
 export type LoginToken = InferSelectModel<typeof loginTokens>
 export type NewLoginToken = InferInsertModel<typeof loginTokens>
 
+export type EmailChangeToken = InferSelectModel<typeof emailChangeTokens>
+export type NewEmailChangeToken = InferInsertModel<typeof emailChangeTokens>
+
 export type Category = InferSelectModel<typeof categories>
 export type NewCategory = InferInsertModel<typeof categories>
 
@@ -522,6 +553,7 @@ export const allTables = {
 	forecastingProfiles,
 	retirementPlans,
 	loginTokens,
+	emailChangeTokens,
 	categories,
 	paddleWebhookEvents,
 	paddleAdjustments,

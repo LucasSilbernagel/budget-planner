@@ -1,6 +1,6 @@
 _This page is informational and does not constitute legal advice._
 
-_Last updated: 5 October 2026_
+_Last updated: 25 December 2026_
 
 This Privacy Policy explains what data Longhand Budget ("we", "the Service") handles and how.
 We have designed the Service to collect as little personal data as possible.
@@ -60,6 +60,7 @@ Please refer to Paddle's own privacy notice for how they handle payment data.
 
 When you sign in with a magic link, we send that email through **Brevo (Sendinblue)**, an email provider based in France (EU).
 We also send the warning before a lapsed account is deleted (see "How long we keep your data") through Brevo.
+When you change your account email address in Settings, we send a confirmation link to the **new** address and, after the change completes, we attempt to send a one-time security notice to the **old** address, both through Brevo. The new address is also sent to **Paddle** so your billing customer record stays in sync (see "Payments").
 Brevo receives only the email address needed to deliver these emails and never receives your financial data.
 
 ## Contact form

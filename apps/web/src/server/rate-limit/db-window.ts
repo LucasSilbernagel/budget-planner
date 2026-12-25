@@ -11,7 +11,14 @@ import { maybeRunRetentionBackstop } from '@/server/retention/backstop'
 import { createIntervalGate, passIfDue } from './interval-gate'
 
 /** Distinct scopes so one scope's usage never consumes another's budget. */
-type RateLimitScope = 'ip' | 'email' | 'login-verify' | 'sync'
+type RateLimitScope =
+	| 'ip'
+	| 'email'
+	| 'login-verify'
+	| 'sync'
+	| 'email-change-request-ip'
+	| 'email-change-request-user'
+	| 'email-change-verify-ip'
 
 export type RateLimitDecision = {
 	allowed: boolean
@@ -26,7 +33,7 @@ export type DbRateLimitOptions = {
 	windowMs: number
 	/** The (max+1)th attempt is rejected. */
 	maxAttempts: number
-	/** Only for the `sync` scope, so account erasure (which deletes by userId) clears the counter. */
+	/** Set when account erasure must clear the counter by userId ('sync', per-user request limits). */
 	userId?: string | null
 	now?: number
 	/**

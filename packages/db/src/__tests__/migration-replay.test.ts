@@ -229,8 +229,8 @@ describe('clean-slate migration replay', () => {
 	it('applies every journal migration onto an empty database, in one transaction', () => {
 		// Measured from the run, never predicted: they catch a migration generated but not committed,
 		// or a regeneration that drops the hand-written SQL.
-		expect(journal.entries.length).toBe(27)
-		expect(appliedStatements).toBe(169)
+		expect(journal.entries.length).toBe(28)
+		expect(appliedStatements).toBe(174)
 	})
 
 	it('runs on the same PostgreSQL major version as the managed instance', async () => {

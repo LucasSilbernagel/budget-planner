@@ -5,6 +5,7 @@ import { returnToSignedOutHome, signOut } from '@/lib/account/sign-out'
 import { hasPaidAccess } from '@/lib/premium/access-statuses'
 import { purgeAppShellCache } from '@/lib/pwa/app-shell-cache'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
+import { EmailChangeForm } from './email-change-form'
 import { type CurrentUser, fetchCurrentUser } from './fetch-current-user'
 
 type AuthState =
@@ -126,6 +127,8 @@ export function AccountSection() {
 						Sign out
 					</button>
 				</div>
+
+				<EmailChangeForm />
 
 				<div className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-900/50 dark:bg-red-950/30">
 					<h3 className="text-sm font-semibold text-red-800 dark:text-red-300">Delete account</h3>

@@ -43,6 +43,7 @@ vi.mock('@/server/paddle/subscription-api', () => ({
 import {
 	balanceTracking,
 	categories,
+	emailChangeTokens,
 	expenses,
 	forecastingProfiles,
 	incomeSources,
@@ -130,6 +131,13 @@ async function seedAccount(opts: {
 		tokenHash: String(seq).padStart(64, '0'),
 		expiresAt: new Date(NOW + DAY),
 	})
+	await db.insert(emailChangeTokens).values({
+		userId,
+		tokenHash: String(seq).padStart(64, 'f'),
+		previousEmail: email,
+		newEmail: `new-${seq}@example.test`,
+		expiresAt: new Date(NOW + DAY),
+	})
 	await db.insert(rateLimits).values([
 		{ userId, scope: 'sync', subject: userId, requestCount: 1 },
 		{ userId: null, scope: 'email', subject: email, requestCount: 1 },
@@ -169,6 +177,9 @@ async function footprint(account: { userId: string; email: string; paddleId: str
 		loginTokens: await count(
 			db.select().from(loginTokens).where(eq(loginTokens.userId, account.userId))
 		),
+		emailChangeTokens: await count(
+			db.select().from(emailChangeTokens).where(eq(emailChangeTokens.userId, account.userId))
+		),
 		syncBucket: await count(
 			db.select().from(rateLimits).where(eq(rateLimits.userId, account.userId))
 		),
@@ -195,6 +206,7 @@ const INTACT = {
 	forecastingProfiles: 1,
 	retirementPlans: 1,
 	loginTokens: 1,
+	emailChangeTokens: 1,
 	syncBucket: 1,
 	emailBucket: 1,
 	webhookEvents: 1,
@@ -212,6 +224,7 @@ const ERASED = {
 	forecastingProfiles: 0,
 	retirementPlans: 0,
 	loginTokens: 0,
+	emailChangeTokens: 0,
 	syncBucket: 0,
 	emailBucket: 0,
 	webhookEvents: 1,
@@ -257,6 +270,8 @@ beforeEach(async () => {
 	await db.delete(savingsGoals)
 	await db.delete(balanceTracking)
 	await db.delete(loginTokens)
+
+	await db.delete(emailChangeTokens)
 	await db.delete(rateLimits)
 	await db.delete(userProfiles)
 	await db.delete(paddleWebhookEvents)
