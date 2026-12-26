@@ -164,6 +164,24 @@ describe('FinancialSummaryReport — content', () => {
 		expect(totalFor('Monthly surplus')).toHaveTextContent('3,933.33')
 	})
 
+	it('notes that income figures are net of taxes and deductions', () => {
+		seedTypicalData()
+		render(<FinancialSummaryReport generatedAt={GENERATED_AT} />)
+
+		expect(screen.getByText(/income figures are net of taxes and deductions/i)).toBeInTheDocument()
+	})
+
+	it('omits the net-income note when there is no income', () => {
+		useExpenseStore.setState({
+			expenses: [incomeRow('e1', 'Rent', 150_000, 'monthly')],
+		})
+		render(<FinancialSummaryReport generatedAt={GENERATED_AT} />)
+
+		expect(
+			screen.queryByText(/income figures are net of taxes and deductions/i)
+		).not.toBeInTheDocument()
+	})
+
 	it('renders the per-row entered amount alongside its monthly equivalent', () => {
 		seedTypicalData()
 		render(<FinancialSummaryReport generatedAt={GENERATED_AT} />)

@@ -156,6 +156,11 @@ export function FinancialSummaryReport({
 											: 'Every entry is converted to a yearly figure so the totals are comparable. Anything you entered yearly is shown exactly as you typed it.'}
 									</p>
 									{model.budget.income.length > 0 && (
+										<p className="mt-1 text-sm text-muted">
+											Income figures are net of taxes and deductions.
+										</p>
+									)}
+									{model.budget.income.length > 0 && (
 										<CashflowTable
 											caption="Income"
 											rows={model.budget.income}
